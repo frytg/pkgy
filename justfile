@@ -1,4 +1,4 @@
-set export := true
+set export
 
 # run `just` in the CLI to see the list of shortcuts
 _default:

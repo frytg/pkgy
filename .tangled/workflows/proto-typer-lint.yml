@@ -1,0 +1,20 @@
+# Spindle docs: https://docs.tangled.org/spindles#spindles
+
+when:
+  - event: ["push", "manual"]
+    branch: ["**"]
+
+engine: microvm
+image: alpine
+
+steps:
+  - name: "Install system deps"
+    command: apk add --no-cache bash curl just libstdc++
+  - name: "Install nub"
+    command: curl -fsSL https://nubjs.com/install.sh | bash
+  - name: "Lint"
+    command: |
+      set -euo pipefail
+      export PATH="$HOME/.nub/bin:$PATH"
+      cd proto-typer
+      just ci-run

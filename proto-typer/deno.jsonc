@@ -1,0 +1,23 @@
+{
+	"$schema": "https://deno.land/x/deno/cli/schemas/config-file.v1.json",
+	"compilerOptions": {
+		"strict": true,
+		"exactOptionalPropertyTypes": true,
+		"useUnknownInCatchVariables": true,
+		"noImplicitOverride": true,
+		"noUncheckedIndexedAccess": true
+	},
+	"exclude": [".git"],
+	"lint": {
+		"rules": {
+			"include": [
+				"camelcase",
+				"no-sync-fn-in-async-fn",
+				"single-var-declarator",
+				"verbatim-module-syntax",
+				"no-console"
+			]
+		},
+		"exclude": ["dist", "node_modules"]
+	}
+}

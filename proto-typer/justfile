@@ -1,0 +1,108 @@
+set export
+geist_font_version := "1.5.1"
+
+_default:
+	just --list
+
+DEFAULT_SOPS_FILE := '.env.sops.yaml'
+SELECTED_SOPS_FILE := env('SOPS_ENV_FILE', DEFAULT_SOPS_FILE)
+
+# run a command with the selected sops file (injecting environment variables)
+env *args:
+	sops exec-env --same-process {{ SELECTED_SOPS_FILE }} "{{ args }}"
+
+# run testing in ci
+[group('CI')]
+ci-run:
+	nub node install
+	nub ci
+	just lint
+	just build
+
+[group('LOCAL')]
+lint:
+	nubx biome lint
+
+[group('LOCAL')]
+format:
+	nubx biome lint --write
+	nubx biome format --write
+
+[group('LOCAL')]
+build:
+	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-sans/Geist-Variable.woff2?raw -o src/dashboard/style/geist-sans.woff2
+	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-sans/Geist-Variable.ttf?raw -o src/dashboard/style/geist-sans.ttf
+	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-mono/GeistMono-Variable.woff2?raw -o src/dashboard/style/geist-mono.woff2
+	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-mono/GeistMono-Variable.ttf?raw -o src/dashboard/style/geist-mono.ttf
+	nubx vite build
+
+# install dependencies in ci
+[group('DEPS')]
+deps:
+	nub ci
+
+# install dependencies
+[group('DEPS')]
+install:
+	nub install
+
+# install dependencies for production
+[group('DEPS')]
+install-prod:
+	nub install --frozen-lockfile -P
+
+[group('DOCKER')]
+image-build:
+	just deps
+	just build
+
+[group('LOCAL')]
+dev:
+	just build
+	nubx concurrently 'nubx vite dev' 'just local'
+
+[group('LOCAL')]
+local:
+	nub --watch src/server/server.ts
+
+[group('DOCKER')]
+docker tag='proto-typer':
+	docker build -t {{ tag }} .
+
+[group('DOCKER')]
+docker-run tag='proto-typer' port='8080':
+	docker run --rm -p {{ port }}:8080 {{ tag }}
+
+#-----------
+
+[group('DOCKER')]
+docker2:
+	sops exec-env --same-process .env.docker.sops.yaml "just docker-with-env"
+
+[group('DOCKER')]
+docker-with-env:
+	#!/bin/bash
+	set -e
+	set -x
+
+	# Get package version
+	PACKAGE_VERSION=$(cat ./package.json | jq '.version' | tr -d '"')
+	echo $PACKAGE_VERSION
+
+	# create version tag
+	export VERSION=$(date +%Y-%m-%d-%H-%M-%S)--v${PACKAGE_VERSION}
+
+	# login to docker
+	docker login $MY_SCW_REGISTRY -u nologin --password-stdin <<< "$DEPLOY_SCW_SECRET_KEY"
+
+	# build docker image
+	docker build --platform linux/amd64 -t frytg/proto-typer:latest .
+
+	# tag docker image
+	docker tag frytg/proto-typer:latest $MY_SCW_REGISTRY/proto-typer:${VERSION}
+
+	# push docker image
+	docker push $MY_SCW_REGISTRY/proto-typer:${VERSION}
+
+	# cleanup local docker images
+	docker rmi frytg/proto-typer:latest

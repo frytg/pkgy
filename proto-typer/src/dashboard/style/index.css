@@ -1,0 +1,246 @@
+@import "tailwindcss";
+@source "../../**/*.{html,js,jsx,tsx,md,vue}";
+
+@font-face {
+	font-family: GeistSansProtoTyper;
+	font-display: swap;
+	src:
+		local("Geist"),
+		url("./geist-sans.woff2") format("woff2"),
+		url("./geist-sans.ttf") format("ttf");
+	font-weight: 100 900;
+}
+
+@font-face {
+	font-family: "GeistMonoProtoTyper";
+	font-display: swap;
+	src:
+		local("Geist Mono"),
+		url("geist-mono.woff2") format("woff2"),
+		url("geist-mono.ttf") format("ttf");
+	font-weight: 100 900;
+}
+
+@theme {
+	/* colors */
+	--color-full-white: hsl(0, 0%, 100%);
+	--color-white: hsl(53.33, 19.15%, 90.78%);
+	--color-yellow: oklch(96.5% 0.24275517479740738 110.19968594371046);
+	--color-orange: hsl(28.85, 85.92%, 58.24%);
+	--color-gray: hsl(90, 27.5%, 84.31%);
+	--color-greeny: hsl(101.25, 12.31%, 25.49%);
+	--color-mid-dark-greeny: hsl(103.64, 12.64%, 17.06%);
+	--color-dark-greeny: hsl(102.86, 13.73%, 10%);
+	--color-full-black: hsl(0, 0%, 0%);
+
+	--color-red: hsl(345.88, 100%, 50%);
+	--color-purple: hsl(277.05, 94.82%, 62.16%);
+	--color-green: hsl(120, 33.33%, 50%);
+	--color-dark-blue: hsl(216.52, 36.51%, 12.35%);
+	--color-blue: hsl(216.52, 86.51%, 20.35%);
+	--color-light-blue: hsl(194.17, 87.67%, 55.49%);
+	--color-contrast: hsl(0, 0%, 100%);
+
+	/* font families */
+	--font-sans: "GeistSansProtoTyper", "Geist", "Geist Sans Variable", system-ui;
+	--font-mono: "GeistMonoProtoTyper", "Geist Mono", "Geist Mono Variable", monospace;
+
+	/* font sizes */
+	--text-xs: 0.75rem;
+	--text-sm: 0.875rem;
+	--text-base: 1rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.25rem;
+	--text-2xl: 1.5rem;
+	--text-3xl: 1.875rem;
+	--text-4xl: 2.2rem;
+	--text-5xl: 3rem;
+	--text-6xl: 3.75rem;
+	--text-7xl: 4.5rem;
+	--text-8xl: 6rem;
+	--text-9xl: 8rem;
+
+	/* line heights */
+	--text-xs--line-height: 1rem;
+	--text-sm--line-height: 1.25rem;
+	--text-base--line-height: 1.5rem;
+	--text-lg--line-height: 2.2rem;
+	--text-xl--line-height: 2.5rem;
+	--text-2xl--line-height: 2.8rem;
+	--text-3xl--line-height: 3.2rem;
+	--text-4xl--line-height: 3.5rem;
+	--text-5xl--line-height: 4.2rem;
+	--text-6xl--line-height: 4.5rem;
+	--text-7xl--line-height: 5.2rem;
+	--text-8xl--line-height: 6.5rem;
+	--text-9xl--line-height: 8.5rem;
+}
+
+@layer base {
+	html,
+	body {
+		@apply bg-dark-greeny text-gray;
+		@apply font-sans leading-normal text-base;
+		@apply selection:bg-yellow selection:text-greeny;
+	}
+
+	h1 {
+		@apply text-5xl text-white;
+		@apply font-bold;
+		@apply mt-6 mb-1;
+	}
+	h2 {
+		@apply text-4xl text-white;
+		@apply font-black;
+		@apply mt-4 mb-1;
+	}
+	h3 {
+		@apply text-3xl text-white;
+		@apply font-bold;
+		@apply mt-3 mb-1;
+	}
+	h4 {
+		@apply text-2xl text-white;
+		@apply font-bold;
+	}
+	h5 {
+		@apply text-xl text-white;
+		@apply font-bold;
+	}
+	h6 {
+		@apply text-lg text-white;
+		@apply font-bold;
+	}
+
+	a {
+		@apply text-white underline decoration-white/20 underline-offset-[0.2em] transition-colors;
+		@apply hover:text-yellow hover:decoration-solid hover:decoration-yellow/70;
+		@apply active:text-orange active:decoration-orange/70;
+		@apply focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50;
+	}
+
+	/* title style & paragraphs (reponsiveness) */
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6,
+	.title-style,
+	div.highlight pre {
+		@apply text-balance;
+		@apply mx-0;
+		@apply tracking-tight;
+
+		a {
+			@apply transition-colors;
+			@apply hover:text-full-white;
+		}
+	}
+
+	/* paragraphs (reponsiveness) */
+	p,
+	ul {
+		@apply my-1 mx-0;
+	}
+
+	p,
+	ul,
+	li {
+		@apply text-lg font-normal;
+	}
+
+	li {
+		@apply ms-4 my-4 border-l-2 border-greeny pl-4;
+	}
+
+	/* dropdown html details */
+	details {
+		summary {
+			@apply cursor-pointer;
+		}
+		> :nth-child(2) {
+			@apply ms-4 my-4 border-l-2 border-greeny pl-4;
+		}
+	}
+
+	/* common style for tags and buttons */
+	.tag,
+	.button,
+	a.button {
+		/* padding */
+		@apply mt-1 mr-2 mb-1 ml-0;
+		@apply px-2 py-1;
+
+		/* text size */
+		@apply text-sm lowercase;
+
+		/* button style — reset base link underline/hover */
+		@apply no-underline hover:no-underline;
+
+		/* border */
+		@apply border border-mid-dark-greeny;
+
+		@apply inline-block text-nowrap align-middle box-border h-auto;
+		@apply leading-relaxed whitespace-normal;
+
+		@apply transition-all;
+
+		&.my-link {
+			@apply appearance-none bg-transparent hover:bg-yellow hover:text-greeny hover:border-yellow;
+			@apply active:outline-hidden focus:outline-hidden;
+			@apply cursor-pointer touch-manipulation;
+		}
+
+		&.my-active {
+			@apply bg-yellow border-yellow text-greeny;
+		}
+
+		/* used for large buttons on the index page */
+		&.large {
+			@apply grow flex items-center justify-center lowercase;
+			@apply text-base font-bold m-0 px-4 py-2;
+			@apply box-border border border-greeny;
+		}
+	}
+
+	.info-card {
+		@apply box-border border border-greeny px-4 py-2 grow;
+
+		h2:first-child {
+			@apply mt-0;
+		}
+	}
+
+	.info-card-e-ink {
+		@apply box-border border-full-black px-0 py-0;
+
+		h2,
+		h3,
+		p {
+			@apply m-0;
+		}
+
+		h2 {
+			@apply text-3xl;
+		}
+
+		.tag,
+		.button,
+		a.button {
+			@apply border-0 text-lg;
+		}
+	}
+
+	.markdown {
+		p {
+			@apply my-5 leading-loose text-lg text-gray;
+		}
+		strong {
+			@apply text-white;
+		}
+		hr {
+			@apply my-8 w-1/2 mx-auto border-gray;
+		}
+	}
+}
