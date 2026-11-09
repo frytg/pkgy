@@ -18,8 +18,8 @@ See all published packages here: [github.com/users/frytg/packages?repo_name=pkgy
 
 - [`esphome-eink`](./esphome-eink/) - ESPHome e-ink clients: TRMNL OG (`frame`), E1001 monitor, E1002 discogs — `just run {frame,monitor,discogs}`
 - [`m5stack-coreink-openrouter`](./m5stack-coreink-openrouter/) - CoreInk firmware: OpenRouter activity JSON → 1-bit e-ink
-- [`social-toolkit`](./social-toolkit/) - dark-mode tools for social image overlays (halftone, gpx) — live at [social-toolkit.frytg.deno.net](https://social-toolkit.frytg.deno.net)
-- [`universal-activitymap`](./universal-activitymap/) - hono server rendering activity charts (github, ...) as SVGs — live at [universal-activitymap.frytg.deno.net](https://universal-activitymap.frytg.deno.net)
+- [`social-toolkit`](./social-toolkit/) - dark-mode tools for social image overlays (halftone, gpx) — live at [social-toolkit.frytg.workers.dev](https://social-toolkit.frytg.workers.dev)
+- [`universal-activitymap`](./universal-activitymap/) - hono server rendering activity charts (github, ...) as SVGs — live at [universal-activitymap.frytg.workers.dev](https://universal-activitymap.frytg.workers.dev)
 - [`vey-http-proxy`](./vey-http-proxy/) - standalone container image with http forward proxy (`vey-proxy`, formerly g3-http-proxy / g3proxy)
 
 ### curl and kubectl

@@ -16,17 +16,17 @@ dev:
 start:
 	node src/index.ts
 
-# run the server with deno (as on deno deploy)
-deno:
-	deno run --allow-net --allow-env=PORT src/deno.ts
+# run the worker locally with wrangler (as on cloudflare workers)
+cf-dev:
+	aubx wrangler dev
 
-# typecheck the deno entrypoint
-deno-check:
-	deno check src/deno.ts
+# bundle the worker without deploying, to check it builds for cloudflare workers
+cf-check:
+	aubx wrangler deploy --dry-run --outdir tmp/worker
 
-# deploy to deno deploy (needs deployctl + DENO_DEPLOY_TOKEN, adjust --project)
-deploy:
-	deno deploy
+# deploy to cloudflare workers (needs `aubx wrangler login` or CLOUDFLARE_API_TOKEN)
+cf-deploy:
+	aubx wrangler deploy
 
 # typecheck, lint, and check formatting
 lint:

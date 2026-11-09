@@ -8,14 +8,15 @@ install:
 	mise install
 	aube install
 
+# download Geist fonts into src/style (gitignored)
 fonts:
-	deno task fonts
+	node scripts/download-fonts.ts
 
 dev:
 	aubx vite
 
-build:
-	deno task fonts
+# typecheck and build into dist/
+build: fonts
 	aubr build
 
 preview:
@@ -32,5 +33,14 @@ fmt:
 	aubx oxfmt .
 alias format := fmt
 
-deploy:
-	deno deploy
+# build, then serve dist/ locally with wrangler (as on cloudflare workers)
+cf-dev: build
+	aubx wrangler dev
+
+# build, then check the deploy without uploading
+cf-check: build
+	aubx wrangler deploy --dry-run
+
+# build, then deploy to cloudflare workers (needs `aubx wrangler login` or CLOUDFLARE_API_TOKEN)
+cf-deploy: build
+	aubx wrangler deploy

@@ -1,9 +1,22 @@
+type Fetch = typeof globalThis.fetch
+
+/** Active implementation; native fetch until an entry injects another (node injects undici). */
+let activeFetch: Fetch = globalThis.fetch.bind(globalThis)
+
 /**
- * Runtime-conditional HTTP client: undici on node (repo convention: no global fetch in
- * backend code), native fetch on Deno Deploy where undici is unnecessary weight.
- * The undici import is dynamic so Deno never has to resolve it.
+ * Swaps the outbound HTTP client. Only the node entry calls this, so the Cloudflare Workers bundle
+ * never includes undici (it needs node sockets, which Workers lack).
+ * @param impl - fetch-compatible implementation, e.g. undici's `fetch`
  */
-export const httpFetch: typeof globalThis.fetch =
-	'Deno' in globalThis
-		? globalThis.fetch.bind(globalThis)
-		: ((await import('undici')).fetch as unknown as typeof globalThis.fetch)
+export const setHttpFetch = (impl: Fetch): void => {
+	activeFetch = impl
+}
+
+/**
+ * Outbound HTTP for providers. Resolves the implementation per call, so an injection made
+ * after the providers were imported still takes effect.
+ * @param input - request URL or `Request`
+ * @param init - request options
+ * @returns the upstream response
+ */
+export const httpFetch: Fetch = (input, init) => activeFetch(input, init)

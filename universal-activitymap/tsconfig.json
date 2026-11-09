@@ -13,6 +13,5 @@
 		"allowImportingTsExtensions": true,
 		"skipLibCheck": true
 	},
-	"include": ["src"],
-	"exclude": ["src/deno.ts"]
+	"include": ["src"]
 }

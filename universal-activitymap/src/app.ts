@@ -5,7 +5,7 @@ import { createProviderDataRouter, createProviderRouter } from './router.ts'
 
 /**
  * Builds the hono app: infra routes at the root, one sub-router per registered provider.
- * Runtime-agnostic — the node and deno entries only differ in how they serve it.
+ * Runtime-agnostic — the node and Workers entries only differ in how they serve it.
  * CORS is allow-all so the charts can be embedded from any origin (e.g. in a cross-origin
  * `<iframe>`/fetch) and the preflight is honoured for the read-only endpoints.
  * @returns configured hono app

@@ -3,7 +3,7 @@
 Hono server that renders activity charts as SVGs — like [githubchart-rust](../githubchart-rust/), but in TypeScript and extensible to multiple activity providers.
 
 - site: [www.frytg.digital](https://www.frytg.digital)
-- live: [universal-activitymap.frytg.deno.net](https://universal-activitymap.frytg.deno.net)
+- live: [universal-activitymap.frytg.workers.dev](https://universal-activitymap.frytg.workers.dev)
 - repo: [tangled.org/frytg.digital/pkgy](https://tangled.org/frytg.digital/pkgy) (mirror: [github.com/frytg/pkgy](https://github.com/frytg/pkgy/tree/main/universal-activitymap))
 
 ## Usage
@@ -72,60 +72,58 @@ Errors match the SVG endpoints: `404` when no activity data was found, `502` whe
 
 ## Live examples
 
-Deployed at <https://universal-activitymap.frytg.deno.net>. Each route returns an SVG you can drop straight into an `<img>` or markdown:
+Deployed at <https://universal-activitymap.frytg.workers.dev>. Each route returns an SVG you can drop straight into an `<img>` or markdown:
 
 ### GitHub — `GET /github/:user/:theme?`
 
-[default-auto](https://universal-activitymap.frytg.deno.net/github/frytg/default-auto)
+[default-auto](https://universal-activitymap.frytg.workers.dev/github/frytg/default-auto)
 
-![github default-auto](https://universal-activitymap.frytg.deno.net/github/frytg/default-auto)
+![github default-auto](https://universal-activitymap.frytg.workers.dev/github/frytg/default-auto)
 
 ### tangled — `GET /tangled/:handle/:theme?`
 
-[default-auto](https://universal-activitymap.frytg.deno.net/tangled/frytg.digital/default-auto)
+[default-auto](https://universal-activitymap.frytg.workers.dev/tangled/frytg.digital/default-auto)
 
-![tangled default-auto](https://universal-activitymap.frytg.deno.net/tangled/frytg.digital/default-auto)
+![tangled default-auto](https://universal-activitymap.frytg.workers.dev/tangled/frytg.digital/default-auto)
 
 ### Mastodon — `GET /mastodon/:user@:host/:theme?`
 
-[default-auto](https://universal-activitymap.frytg.deno.net/mastodon/frytg@beoriginal.social/default-auto)
+[default-auto](https://universal-activitymap.frytg.workers.dev/mastodon/frytg@beoriginal.social/default-auto)
 
-![mastodon default-auto](https://universal-activitymap.frytg.deno.net/mastodon/frytg@beoriginal.social/default-auto)
+![mastodon default-auto](https://universal-activitymap.frytg.workers.dev/mastodon/frytg@beoriginal.social/default-auto)
 
 ### Bluesky — `GET /bluesky/:handle/:theme?`
 
-[default-auto](https://universal-activitymap.frytg.deno.net/bluesky/frytg.digital/default-auto)
+[default-auto](https://universal-activitymap.frytg.workers.dev/bluesky/frytg.digital/default-auto)
 
-![bluesky default-auto](https://universal-activitymap.frytg.deno.net/bluesky/frytg.digital/default-auto)
+![bluesky default-auto](https://universal-activitymap.frytg.workers.dev/bluesky/frytg.digital/default-auto)
 
 Data sources: GitHub's public contributions page, tangled.org's profile punchcard (current year), Mastodon's public statuses API, and Bluesky's public AppView feed (the post-based providers cover the last 14 weeks, ending at the newest post, capped at 200 posts for Mastodon and 300 for Bluesky). Unknown handles yield `404` (tangled answers unknown profiles with an empty 200 shell, so it surfaces as "no data" rather than an upstream error).
 
 Returns `image/svg+xml` with a 1h cache header. Errors come back as JSON: `400` for unknown themes, styles, or out-of-range `weeks`, `404` when no activity data was found, `502` when the upstream provider request failed.
 
-`PORT` env var overrides the default port (`3000` on node, `8000` on deno).
+On node, the `PORT` env var overrides the default port `3000`.
 
 ## Runtimes
 
 The app is runtime-agnostic ([`src/app.ts`](./src/app.ts)); only the entry differs:
 
 - node: [`src/index.ts`](./src/index.ts) via `@hono/node-server`, outbound HTTP via `undici`
-- deno: [`src/deno.ts`](./src/deno.ts) via `Deno.serve`, outbound HTTP via native fetch
+- cloudflare workers: [`src/worker.ts`](./src/worker.ts) as the module's default export, outbound HTTP via native fetch
 
-[`src/http.ts`](./src/http.ts) picks the fetch implementation at runtime; [`deno.json`](./deno.json) maps the bare `hono`/`node-html-parser` specifiers for Deno (JSR / npm).
+[`src/http.ts`](./src/http.ts) defaults to native fetch; only the node entry injects undici, so the Workers bundle never includes it.
 
-## Deno Deploy
+## Cloudflare Workers
 
-Smoke-test the exact Deploy setup locally:
+Config lives in [`wrangler.jsonc`](./wrangler.jsonc). Wrangler is a pinned dev dependency.
 
 ```sh
-just deno        # deno run --allow-net --allow-env=PORT src/deno.ts
-just deno-check  # typecheck the deno entry
+just cf-dev     # local workerd on http://localhost:8787
+just cf-check   # bundle only, no deploy
+just cf-deploy  # needs `aubx wrangler login` or CLOUDFLARE_API_TOKEN
 ```
 
-Deploy options:
-
-1. **GitHub integration** — create a project on [dash.deno.com](https://dash.deno.com), point it at this repo with working directory `universal-activitymap` and entrypoint `src/deno.ts`. Every push to the linked branch deploys.
-2. **deployctl** — `just deploy` (needs `deployctl` installed and `DENO_DEPLOY_TOKEN` set; adjust `--project` in the justfile).
+On the free plan, cold `github` requests can go over the 10 ms CPU limit because parsing the contributions HTML takes about that long. The paid plan does not have this problem. The `cache-control` header does not cache responses at the edge on Workers.
 
 ## Adding a provider
 
