@@ -4,12 +4,12 @@ import { tangledProvider } from './tangled.ts'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
-describe('tangledProvider (integration, hits tangled.org)', () => {
-	it('fetches real punchcard data for frytg.digital', async () => {
+describe('tangledProvider (integration, hits api.tangled.org)', () => {
+	it('fetches real monthly activity for frytg.digital', async () => {
 		const days = await tangledProvider.fetchStats('frytg.digital')
 
-		// the punchcard covers the current year up to today
-		assert.ok(days.length > 0, 'expected at least one day')
+		// bobbin covers the last 12 calendar months up to today
+		assert.ok(days.length > 300, `expected >300 days, got ${days.length}`)
 
 		const today = new Date().toISOString().slice(0, 10)
 		for (const day of days) {
@@ -21,14 +21,14 @@ describe('tangledProvider (integration, hits tangled.org)', () => {
 		const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date))
 		assert.deepEqual(days, sorted, 'days are not sorted ascending')
 
-		// the profile has commits this year, so at least some days must be active
+		// the profile has commits in the last year, so at least some days must be active
 		assert.ok(
 			days.some((d) => d.level > 0),
 			'expected at least one active day',
 		)
 	})
 
-	it('returns no days for a nonexistent handle (tangled answers 200 with an empty shell)', async () => {
+	it('returns no days for a nonexistent handle (bobbin typeahead finds no exact match)', async () => {
 		const days = await tangledProvider.fetchStats('this-handle-does-not-exist-zzz123.invalid')
 		assert.deepEqual(days, [])
 	})

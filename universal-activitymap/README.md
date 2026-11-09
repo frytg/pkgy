@@ -98,7 +98,7 @@ Deployed at <https://universal-activitymap.frytg.workers.dev>. Each route return
 
 ![bluesky default-auto](https://universal-activitymap.frytg.workers.dev/bluesky/frytg.digital/default-auto)
 
-Data sources: GitHub's public contributions page, tangled.org's profile punchcard (current year), Mastodon's public statuses API, and Bluesky's public AppView feed (the post-based providers cover the last 14 weeks, ending at the newest post, capped at 200 posts for Mastodon and 300 for Bluesky). Unknown handles yield `404` (tangled answers unknown profiles with an empty 200 shell, so it surfaces as "no data" rather than an upstream error).
+Data sources: GitHub's public contributions page, tangled's [bobbin API](https://tangled.org/docs/api/bobbin/), Mastodon's public statuses API, and Bluesky's public AppView feed (the post-based providers cover the last 14 weeks, ending at the newest post, capped at 200 posts for Mastodon and 300 for Bluesky). Bobbin only reports monthly commit totals for the last 12 calendar months, so every day of a month on the tangled chart shows that month's level. Unknown handles yield `404`.
 
 Returns `image/svg+xml` with a 1h cache header. Errors come back as JSON: `400` for unknown themes, styles, or out-of-range `weeks`, `404` when no activity data was found, `502` when the upstream provider request failed.
 

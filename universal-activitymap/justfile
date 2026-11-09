@@ -1,52 +1,64 @@
 # universal-activitymap
 
+# list recipes
 _default:
-	just --list
+	@just --list
 
 # provision pinned tools (node, aube) and install dependencies
+[group('SETUP')]
 install:
 	mise install
 	aube install
 
 # run the server with auto-reload
+[group('LOCAL')]
 dev:
 	node --watch src/index.ts
 
 # run the server
+[group('LOCAL')]
 start:
 	node src/index.ts
 
 # run the worker locally with wrangler (as on cloudflare workers)
+[group('CLOUDFLARE')]
 cf-dev:
 	aubx wrangler dev
 
 # bundle the worker without deploying, to check it builds for cloudflare workers
+[group('CLOUDFLARE')]
 cf-check:
 	aubx wrangler deploy --dry-run --outdir tmp/worker
 
 # deploy to cloudflare workers (needs `aubx wrangler login` or CLOUDFLARE_API_TOKEN)
+[group('CLOUDFLARE')]
 cf-deploy:
 	aubx wrangler deploy
 
 # typecheck, lint, and check formatting
+[group('LINT')]
 lint:
 	aubr tsc --noEmit
 	aubx oxlint .
 	aubx oxfmt --check .
 
 # write formatting fixes
+[group('LINT')]
 fmt:
 	aubx oxfmt .
 alias format := fmt
 
 # run unit tests (offline)
+[group('TEST')]
 test:
 	node --test $(find src -name '*.test.ts' -not -name '*.integration.test.ts')
 
 # run integration tests against live APIs
+[group('TEST')]
 test-integration:
 	node --test 'src/**/*.integration.test.ts'
 
 # run all tests
+[group('TEST')]
 test-all:
 	node --test 'src/**/*.test.ts'

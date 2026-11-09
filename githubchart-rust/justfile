@@ -2,25 +2,30 @@ set export
 
 # list recipes
 _default:
-	just --list
+	@just --list
 
 # format rust sources
+[group('LINT')]
 fmt:
 	cargo fmt
 
 # run unit tests
+[group('TEST')]
 test:
 	cargo test
 
 # build release binary (size-optimized)
+[group('BUILD')]
 build:
 	cargo build --release
 
 # run CLI against a username (output: chart.svg)
+[group('LOCAL')]
 run username="frytg" color="default":
 	cargo run -- chart.svg -u {{ username }} -c {{ color }}
 
 # build wasm-pack targets for web + deno
+[group('BUILD')]
 wasm:
 	rm -rf pkg
 	wasm-pack build --target deno --out-name githubchart_rust_deno
