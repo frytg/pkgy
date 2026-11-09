@@ -7,9 +7,10 @@ build_target := "${CARGO_BUILD_TARGET:-aarch64-apple-darwin}"
 
 # run `just` in the CLI to see the list of shortcuts
 _default:
-	just --list
+	@just --list
 
 # verify the existence of critical tools
+[group('SETUP')]
 verify:
 	@rustup --version
 	@cargo --version
@@ -18,11 +19,13 @@ verify:
 	@jq --version
 
 # install all required packages using brew
+[group('SETUP')]
 setup: verify
 	brew install filosottile/musl-cross/musl-cross
 	brew install pkgconf capnp c-ares openssl
 
 # build binary and docker image using a given version
+[group('BUILD')]
 build version=default_vey_version: verify
 	@echo ""
 	@echo "Using VEY version {{version}}"
@@ -64,10 +67,12 @@ build version=default_vey_version: verify
 	-@echo "Image size IPv6: $(docker images vey-proxy:ipv6-first --format json | jq -r .Size)"
 
 # list rustup targets
+[group('BUILD')]
 targets:
 	@rustup target list
 
 # remove files and docker images
+[group('BUILD')]
 cleanup:
 	-rm -rf vey
 	-docker rmi alpine

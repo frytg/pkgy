@@ -10,6 +10,12 @@ install:
 	mise install
 	aube install
 
+# update tools and dependencies within their pinned ranges
+[group('SETUP')]
+update:
+	mise upgrade
+	aube update
+
 # run the server with auto-reload
 [group('LOCAL')]
 dev:

@@ -1,25 +1,39 @@
 set export
 
+# list recipes
 _default:
-	just --list
+	@just --list
+
+# update platformio libraries and platforms within their pinned ranges
+[group('DEV')]
+update:
+	pio pkg update
 
 # build the firmware image (no flash)
+[group('BUILD')]
 build:
 	pio run
 
-# build + flash to the connected CoreInk over USB-C
-flash:
-	pio run -t upload
-
-# open the serial monitor (Ctrl+C to exit)
-monitor:
-	pio device monitor
-
-# nuke the PlatformIO cache and build artifacts, then rebuild
+# nuke the PlatformIO cache and build artifacts
+[group('BUILD')]
 clean:
 	pio run -t clean
 	rm -rf .pio
 
-# full clean build: wipe cache, install deps, compile
+# full clean build, then open the serial monitor
+[group('BUILD')]
 rebuild: clean build monitor
+
+# build + flash to the connected CoreInk over USB-C
+[group('DEVICE')]
+flash:
+	pio run -t upload
+
+# open the serial monitor (Ctrl+C to exit)
+[group('DEVICE')]
+monitor:
+	pio device monitor
+
+# full clean build, flash, then open the serial monitor
+[group('DEVICE')]
 reflash: clean build flash monitor

@@ -1,13 +1,15 @@
 set export
 geist_font_version := "1.5.1"
 
-_default:
-	just --list
-
 DEFAULT_SOPS_FILE := '.env.sops.yaml'
 SELECTED_SOPS_FILE := env('SOPS_ENV_FILE', DEFAULT_SOPS_FILE)
 
+# list recipes
+_default:
+	@just --list
+
 # run a command with the selected sops file (injecting environment variables)
+[group('LOCAL')]
 env *args:
 	sops exec-env --same-process {{ SELECTED_SOPS_FILE }} "{{ args }}"
 
@@ -19,16 +21,19 @@ ci-run:
 	just lint
 	just build
 
-[group('LOCAL')]
+# lint sources with biome
+[group('LINT')]
 lint:
 	nubx biome lint
 
-[group('LOCAL')]
+# write lint and formatting fixes with biome
+[group('LINT')]
 format:
 	nubx biome lint --write
 	nubx biome format --write
 
-[group('LOCAL')]
+# download geist fonts and build the dashboard with vite
+[group('BUILD')]
 build:
 	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-sans/Geist-Variable.woff2?raw -o src/dashboard/style/geist-sans.woff2
 	curl -sSL https://esm.sh/geist@{{ geist_font_version }}/dist/fonts/geist-sans/Geist-Variable.ttf?raw -o src/dashboard/style/geist-sans.ttf
@@ -46,40 +51,50 @@ deps:
 install:
 	nub install
 
+# update dependencies within their pinned ranges
+[group('DEPS')]
+update:
+	nub update
+
 # install dependencies for production
 [group('DEPS')]
 install-prod:
 	nub install --frozen-lockfile -P
 
-[group('DOCKER')]
-image-build:
-	just deps
-	just build
-
+# build the app, then run the vite dev server and the api with hot reload
 [group('LOCAL')]
 dev:
 	just build
 	nubx concurrently 'nubx vite dev' 'just local'
 
+# run the api with hot reload
 [group('LOCAL')]
 local:
 	nub --watch src/server/server.ts
 
+# install ci dependencies and build, used inside the Dockerfile
+[group('DOCKER')]
+image-build:
+	just deps
+	just build
+
+# build the docker image locally
 [group('DOCKER')]
 docker tag='proto-typer':
 	docker build -t {{ tag }} .
 
+# run the docker image locally
 [group('DOCKER')]
 docker-run tag='proto-typer' port='8080':
 	docker run --rm -p {{ port }}:8080 {{ tag }}
 
-#-----------
-
+# build and push the image to the registry with secrets from .env.docker.sops.yaml
 [group('DOCKER')]
 docker2:
 	sops exec-env --same-process .env.docker.sops.yaml "just docker-with-env"
 
-[group('DOCKER')]
+# build, tag, and push the image (needs the env from docker2)
+[private]
 docker-with-env:
 	#!/bin/bash
 	set -e

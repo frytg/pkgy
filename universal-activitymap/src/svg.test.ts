@@ -20,6 +20,30 @@ describe('renderChart', () => {
 		assert.ok(svg.includes('data-date="2025-01-06"'))
 	})
 
+	it('puts each day in its weekday row, even when the window does not start on a Sunday', () => {
+		// 2025-12-01 is a Monday (row 1), 2025-12-07 the following Sunday (row 0 of the next column)
+		const days = Array.from({ length: 7 }, (_, i) => ({ date: `2025-12-0${i + 1}`, level: 1 }))
+		const svg = renderChart(days, theme)
+
+		/**
+		 * Reads a cell's position from the rendered svg.
+		 * @param date - cell date
+		 * @returns x/y attributes of the cell
+		 */
+		const position = (date: string) => {
+			const match = new RegExp(`<rect x="(\\d+)" y="(\\d+)"[^>]*data-date="${date}"`).exec(svg)
+			return { x: Number(match?.[1]), y: Number(match?.[2]) }
+		}
+
+		const monday = position('2025-12-01')
+		const tuesday = position('2025-12-02')
+		const sunday = position('2025-12-07')
+		assert.equal(monday.y, 20 + 12, 'Monday belongs in row 1')
+		assert.equal(tuesday.y, 20 + 24, 'Tuesday belongs in row 2')
+		assert.equal(sunday.y, 20, 'Sunday belongs in row 0')
+		assert.equal(sunday.x, monday.x + 12, 'Sunday starts the next week column')
+	})
+
 	it('renders no style block for static themes', () => {
 		const svg = renderChart([{ date: '2025-01-06', level: 1 }], theme)
 		assert.ok(!svg.includes('<style>'))

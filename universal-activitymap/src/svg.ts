@@ -44,20 +44,22 @@ const pointColor = (level: number, colors: readonly string[]): string => {
 }
 
 /**
- * Lays days out as a week-column grid (7 rows, one column per week).
- * @param days - activity days sorted ascending by date
+ * Lays days out as a week-column grid (7 rows Sun–Sat, one column per week). The first column
+ * starts at the first day's real weekday, so windows that don't begin on a Sunday (tangled's
+ * month starts, `?weeks=` slices, post windows) keep every day in its weekday row.
+ * @param days - consecutive activity days sorted ascending by date
  * @returns grid indexed by `[week][weekday]`
  */
 const matrix = (days: ActivityDay[]): Point[][] => {
-	const weeks = Math.max(1, Math.ceil(days.length / DAYS_PER_WEEK))
+	const offset = days[0] ? new Date(`${days[0].date}T00:00:00Z`).getUTCDay() : 0
+	const weeks = Math.max(1, Math.ceil((days.length + offset) / DAYS_PER_WEEK))
 	const grid: Point[][] = Array.from({ length: weeks }, () =>
 		Array.from({ length: DAYS_PER_WEEK }, () => ({ date: '', level: -1 })),
 	)
 	for (const [i, day] of days.entries()) {
-		const week = Math.floor(i / DAYS_PER_WEEK)
-		const weekday = i % DAYS_PER_WEEK
-		const column = grid[week]
-		if (column) column[weekday] = { date: day.date, level: day.level }
+		const slot = i + offset
+		const column = grid[Math.floor(slot / DAYS_PER_WEEK)]
+		if (column) column[slot % DAYS_PER_WEEK] = { date: day.date, level: day.level }
 	}
 	return grid
 }

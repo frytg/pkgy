@@ -1,51 +1,66 @@
 set export := true
 
-default:
-	just --list
-
 # use a default sops file, or allow to be overridden by SOPS_ENV_FILE environment variable
 DEFAULT_SOPS_FILE:= '.env.sops.yaml'
 SELECTED_SOPS_FILE:= env('SOPS_ENV_FILE', DEFAULT_SOPS_FILE)
 
+# list recipes
+_default:
+	@just --list
+
 # run a command with the selected sops file (injecting environment variables)
+[group('DEV')]
 env *args:
 	sops exec-env --same-process {{SELECTED_SOPS_FILE}} "{{args}}"
 
-## ---------------------------------
-
-release binary:
-	just --yes decrypt-key sensor-config.sops.json
-	just env "cargo build --release --bin {{binary}}"
-
-list-usb:
-	ls /dev/tty.*
-
-run binary:
-	just --yes decrypt-key sensor-config.sops.json
-	just env "cargo run --bin {{binary}} -- --port /dev/tty.usbmodem101"
-
-flash binary:
-	just release {{binary}}
-	espflash flash --monitor --port /dev/tty.usbmodem101 --chip esp32c6 target/riscv32imac-unknown-none-elf/release/{{binary}}
-
-logs:
-	espflash monitor --port /dev/tty.usbmodem101
-
+# format rust sources
+[group('DEV')]
 format:
 	cargo fmt
 
-info:
-	espflash board-info --port /dev/tty.usbmodem101
-
+# list the rust targets rustc supports
+[group('DEV')]
 targets:
 	rustc --print target-list
 
+# update cargo dependencies and reinstall espflash
+[group('DEV')]
 update:
 	cargo update
 	cargo install espflash --locked
 
-## ---------------------------------
-## ENCRYPTION shortcuts
+# build a release binary with decrypted sensor config
+[group('BUILD')]
+release binary:
+	just --yes decrypt-key sensor-config.sops.json
+	just env "cargo build --release --bin {{binary}}"
+
+# list serial devices
+[group('DEVICE')]
+list-usb:
+	ls /dev/tty.*
+
+# run a binary on the connected board via cargo
+[group('DEVICE')]
+run binary:
+	just --yes decrypt-key sensor-config.sops.json
+	just env "cargo run --bin {{binary}} -- --port /dev/tty.usbmodem101"
+
+# build a release binary, flash it, then open the monitor
+[group('DEVICE')]
+flash binary:
+	just release {{binary}}
+	espflash flash --monitor --port /dev/tty.usbmodem101 --chip esp32c6 target/riscv32imac-unknown-none-elf/release/{{binary}}
+
+# open the serial monitor of the connected board
+[group('DEVICE')]
+logs:
+	espflash monitor --port /dev/tty.usbmodem101
+
+# print board info of the connected board
+[group('DEVICE')]
+info:
+	espflash board-info --port /dev/tty.usbmodem101
 
 # add/ remove keys (if .sops.yaml setup was changed)
 [group('ENCRYPTION')]
@@ -53,6 +68,7 @@ update-keys:
 	just _update-key .env.sops.yaml
 	just _update-key sensor-config.sops.json
 
+# update the keys of one secret file
 _update-key file:
 	sops updatekeys {{file}}
 
@@ -62,6 +78,7 @@ rotate-keys:
 	just _rotate-key .env.sops.yaml
 	just _rotate-key sensor-config.sops.json
 
+# rotate the keys of one secret file
 _rotate-key file:
 	sops rotate --in-place {{file}}
 

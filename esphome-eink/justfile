@@ -1,25 +1,31 @@
 set export
 
+# list recipes
 _default:
-	just --list
+	@just --list
 
 # validate a config: frame | monitor | discogs
+[group('BUILD')]
 config target:
 	esphome config {{ target }}.yaml
 
 # compile: frame | monitor | discogs
+[group('BUILD')]
 build target:
 	esphome compile {{ target }}.yaml
 
+# clean build dirs
+[group('BUILD')]
+clean:
+	rm -rf .esphome
+
 # flash + logs: frame | monitor | discogs
+[group('DEVICE')]
 run target:
 	esphome run {{ target }}.yaml
 alias flash := run
 
 # serial logs: frame | monitor | discogs
+[group('DEVICE')]
 logs target:
 	esphome logs {{ target }}.yaml
-
-# clean build dirs
-clean:
-	rm -rf .esphome

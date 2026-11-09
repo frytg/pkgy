@@ -4,6 +4,11 @@ set export
 _default:
 	@just --list
 
+# update cargo dependencies within their pinned ranges
+[group('DEV')]
+update:
+	cargo update
+
 # format rust sources
 [group('LINT')]
 fmt:
