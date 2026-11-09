@@ -1,6 +1,6 @@
 import { httpFetch } from '../http.ts'
 import { type DayCount, toActivityDays } from './levels.ts'
-import type { ActivityDay, ActivityProvider } from './types.ts'
+import type { ActivityMonth, MonthlyActivityProvider } from './types.ts'
 
 const USER_AGENT = 'universal-activitymap'
 
@@ -14,7 +14,7 @@ const ACTIVITY_MONTHS = 12
 const TYPEAHEAD_LIMIT = 10
 
 /** One calendar month from `org.tangled.actor.getProfileActivity` (only the fields used here). */
-export interface ActivityMonth {
+export interface BobbinActivityMonth {
 	/** Month start as an ISO timestamp, e.g. `2026-10-01T00:00:00.000000Z`. */
 	start: string
 	/** Commits pushed in that month. */
@@ -22,7 +22,7 @@ export interface ActivityMonth {
 }
 
 interface ProfileActivityResponse {
-	months: ActivityMonth[]
+	months: BobbinActivityMonth[]
 }
 
 interface TypeaheadResponse {
@@ -63,39 +63,42 @@ const resolveDid = async (actor: string): Promise<string | undefined> => {
 }
 
 /**
- * Spreads monthly commit totals over every day of a gap-free window of calendar months ending
- * today, so each day carries its month's total. Bobbin leaves out months without activity, and
- * the SVG grid places days by index, so those months are filled with zero counts.
+ * Keeps each monthly total exactly once and fills omitted months with zero commits.
  * @param months - bobbin activity months, in any order
  * @param today - last date to include as `YYYY-MM-DD` (UTC)
  * @param windowMonths - calendar months to cover, the current month included
- * @returns per-day counts sorted ascending by date, without gaps
+ * @returns monthly totals and levels sorted ascending, without gaps
  */
-export const monthsToDayCounts = (
-	months: ActivityMonth[],
+export const toActivityMonths = (
+	months: BobbinActivityMonth[],
 	today: string,
 	windowMonths: number = ACTIVITY_MONTHS,
-): DayCount[] => {
+): ActivityMonth[] => {
 	const commitsByMonth = new Map(months.map((m) => [m.start.slice(0, 7), m.commits]))
 	const cursor = new Date(`${today.slice(0, 7)}-01`)
 	cursor.setUTCMonth(cursor.getUTCMonth() - (windowMonths - 1))
 
-	const days: DayCount[] = []
-	for (let date = cursor.toISOString().slice(0, 10); date <= today; date = cursor.toISOString().slice(0, 10)) {
-		days.push({ date, count: commitsByMonth.get(date.slice(0, 7)) ?? 0 })
-		cursor.setUTCDate(cursor.getUTCDate() + 1)
+	const counts: DayCount[] = []
+	for (let i = 0; i < windowMonths; i++) {
+		const date = cursor.toISOString().slice(0, 7)
+		counts.push({ date, count: commitsByMonth.get(date) ?? 0 })
+		cursor.setUTCMonth(cursor.getUTCMonth() + 1)
 	}
-	return days
+	return toActivityDays(counts).map(({ date, level }) => ({
+		month: date,
+		commits: commitsByMonth.get(date) ?? 0,
+		level,
+	}))
 }
 
 /**
  * Fetches the last 12 months of tangled commit activity from bobbin.
- * Bobbin only exposes monthly totals, so every day of a month shares that month's level.
+ * Bobbin only exposes monthly totals; daily dates cannot be recovered from them.
  * @param actor - tangled handle (e.g. `frytg.digital`) or DID
- * @returns days sorted ascending by date, empty for unknown actors
+ * @returns monthly totals sorted ascending, empty when no activity was found
  * @throws when bobbin responds with a non-2xx status
  */
-const fetchTangledStats = async (actor: string): Promise<ActivityDay[]> => {
+const fetchTangledStats = async (actor: string): Promise<ActivityMonth[]> => {
 	const did = await resolveDid(actor)
 	if (!did) return []
 
@@ -108,10 +111,11 @@ const fetchTangledStats = async (actor: string): Promise<ActivityDay[]> => {
 	if (months.length === 0) return []
 
 	const today = new Date().toISOString().slice(0, 10)
-	return toActivityDays(monthsToDayCounts(months, today))
+	return toActivityMonths(months, today)
 }
 
-export const tangledProvider: ActivityProvider = {
+export const tangledProvider: MonthlyActivityProvider = {
 	name: 'tangled',
+	granularity: 'month',
 	fetchStats: fetchTangledStats,
 }

@@ -1,9 +1,62 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { renderChart } from './svg.ts'
+import { renderChart, renderMonthlyChart } from './svg.ts'
 import { THEMES } from './themes.ts'
 
 const theme = THEMES.default ?? { cells: [] }
+
+describe('renderMonthlyChart', () => {
+	const months = [
+		{ month: '2025-12', commits: 0, level: 0 },
+		{ month: '2026-01', commits: 2, level: 1 },
+		{ month: '2026-02', commits: 167, level: 4 },
+	]
+
+	it('renders each total once with explicit month, year, and commit labels', () => {
+		const svg = renderMonthlyChart(months, theme)
+		assert.equal(svg.match(/<rect /g)?.length, 3)
+		assert.ok(svg.includes('Monthly commits'))
+		assert.ok(svg.includes('current month to date'))
+		assert.ok(svg.includes('>Dec</text>'))
+		assert.ok(svg.includes('>2025</text>'))
+		assert.ok(svg.includes('>2026</text>'))
+		assert.ok(svg.includes('>167</text>'))
+		assert.ok(svg.includes('2026-01: 2 commits'))
+		assert.ok(svg.includes('data-month="2026-01" data-count="2"'))
+		assert.ok(!svg.includes('data-date='))
+		assert.ok(!svg.includes('>Mon</text>'))
+	})
+
+	it('keeps labels and cells within the SVG for short and full windows', () => {
+		for (const count of [1, 12]) {
+			const svg = renderMonthlyChart(
+				Array.from({ length: count }, () => months[0]!),
+				theme,
+			)
+			const width = Number(/width="(\d+)"/.exec(svg)?.[1])
+			for (const match of svg.matchAll(/<rect x="(\d+)" y="\d+" width="(\d+)"/g)) {
+				assert.ok(Number(match[1]) + Number(match[2]) <= width)
+			}
+			assert.ok(width >= 200)
+		}
+	})
+
+	it('supports all cell styles and automatic dark-mode colors', () => {
+		const auto = THEMES['default-auto']
+		assert.ok(auto?.dark)
+		for (const [style, rx] of [
+			['default', 2],
+			['square', 0],
+			['round', 5],
+		] as const) {
+			const svg = renderMonthlyChart(months, auto, { style })
+			assert.ok(svg.includes(`rx="${rx}" ry="${rx}"`))
+			assert.ok(svg.includes('prefers-color-scheme: dark'))
+			assert.ok(svg.includes(`fill:${auto.cells[4]};`))
+			assert.ok(svg.includes(`rect[data-level="4"]{fill:${auto.dark.cells[4]} !important;}`))
+		}
+	})
+})
 
 describe('renderChart', () => {
 	it('renders an svg with one rect per day', () => {

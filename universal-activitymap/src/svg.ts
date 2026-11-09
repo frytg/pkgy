@@ -1,4 +1,4 @@
-import type { ActivityDay } from './providers/types.ts'
+import type { ActivityDay, ActivityMonth } from './providers/types.ts'
 import type { Theme } from './themes.ts'
 
 const CUBE_SIZE = 12
@@ -146,4 +146,29 @@ export const renderChart = (days: ActivityDay[], theme: Theme, options: RenderOp
 	const darkStyle = theme.dark ? renderDarkStyle(theme.dark) : ''
 
 	return `<svg width="${width}" height="${height}" version="1.1" xmlns="http://www.w3.org/2000/svg">${darkStyle}${renderPoints(grid, theme.cells, style)}${renderWeekdays()}${renderMonths(days)}</svg>`
+}
+
+/**
+ * Renders one labeled cell and measured commit total per UTC month.
+ * @param months - monthly activity sorted ascending
+ * @param theme - cell colors and optional dark-mode overrides
+ * @param options - presentation options (cell shape)
+ * @returns standalone monthly SVG, without daily cells or weekday labels
+ */
+export const renderMonthlyChart = (months: ActivityMonth[], theme: Theme, options: RenderOptions = {}): string => {
+	const columnWidth = 48
+	const cellSize = 32
+	const padding = 8
+	const width = Math.max(200, months.length * columnWidth + padding * 2)
+	const rx = STYLE_RX[options.style ?? 'default']
+	const darkStyle = theme.dark ? renderDarkStyle(theme.dark) : ''
+	const cells = months
+		.map(({ month, commits, level }, i) => {
+			const x = padding + i * columnWidth
+			const label = MONTHS[Number(month.slice(5, 7)) - 1]
+			return `<g><title>${month}: ${commits} commits</title><text x="${x}" y="32" style="${TEXT_STYLE}font-size:10px;">${label}</text><rect x="${x}" y="40" width="${cellSize}" height="${cellSize}" rx="${rx}" ry="${rx}" style="fill:${pointColor(level, theme.cells)};" data-level="${level}" data-month="${month}" data-count="${commits}" /><text x="${x}" y="86" style="${TEXT_STYLE}font-size:10px;">${commits}</text><text x="${x}" y="100" style="${TEXT_STYLE}font-size:9px;">${month.slice(0, 4)}</text></g>`
+		})
+		.join('')
+
+	return `<svg width="${width}" height="128" version="1.1" xmlns="http://www.w3.org/2000/svg" role="img"><title>Monthly commits (UTC; current month to date)</title>${darkStyle}<text x="${padding}" y="12" style="${TEXT_STYLE}font-size:10px;">Monthly commits (UTC)</text>${cells}<text x="${padding}" y="120" style="${TEXT_STYLE}font-size:9px;">Current month to date</text></svg>`
 }

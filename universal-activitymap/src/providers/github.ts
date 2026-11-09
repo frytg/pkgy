@@ -1,6 +1,6 @@
 import { parse } from 'node-html-parser'
 import { httpFetch } from '../http.ts'
-import type { ActivityDay, ActivityProvider } from './types.ts'
+import type { ActivityDay, DailyActivityProvider } from './types.ts'
 
 const USER_AGENT = 'universal-activitymap'
 
@@ -32,7 +32,7 @@ const fetchGithubStats = async (username: string): Promise<ActivityDay[]> => {
 	return days
 }
 
-export const githubProvider: ActivityProvider = {
+export const githubProvider: DailyActivityProvider = {
 	name: 'github',
 	fetchStats: fetchGithubStats,
 }

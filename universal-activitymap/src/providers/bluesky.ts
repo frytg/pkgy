@@ -1,6 +1,6 @@
 import { httpFetch } from '../http.ts'
 import { postsToActivityDays } from './posts.ts'
-import type { ActivityDay, ActivityProvider } from './types.ts'
+import type { ActivityDay, DailyActivityProvider } from './types.ts'
 
 const USER_AGENT = 'universal-activitymap'
 const MAX_POSTS = 300
@@ -67,7 +67,7 @@ const fetchBlueskyStats = async (handle: string): Promise<ActivityDay[]> => {
 	return postsToActivityDays(posts)
 }
 
-export const blueskyProvider: ActivityProvider = {
+export const blueskyProvider: DailyActivityProvider = {
 	name: 'bluesky',
 	fetchStats: fetchBlueskyStats,
 }

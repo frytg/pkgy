@@ -1,6 +1,6 @@
 import { httpFetch } from '../http.ts'
 import { postsToActivityDays } from './posts.ts'
-import type { ActivityDay, ActivityProvider } from './types.ts'
+import type { ActivityDay, DailyActivityProvider } from './types.ts'
 
 const USER_AGENT = 'universal-activitymap'
 const MAX_POSTS = 200
@@ -151,7 +151,7 @@ const fetchMastodonStats = async (handle: string): Promise<ActivityDay[]> => {
 	return postsToActivityDays(statuses)
 }
 
-export const mastodonProvider: ActivityProvider = {
+export const mastodonProvider: DailyActivityProvider = {
 	name: 'mastodon',
 	fetchStats: fetchMastodonStats,
 }

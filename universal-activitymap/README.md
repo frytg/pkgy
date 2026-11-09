@@ -42,14 +42,16 @@ curl http://localhost:3000/mastodon/frytg@beoriginal.social > chart.svg
 Presentation is also configurable via query params, which override the path segment and compose freely:
 
 - `theme` — same set as the `:theme` path segment; wins when both are present
-- `weeks` — tail-slice the activity window to the last N weeks (integer 1–53); handy for shrinking the year-long `github`/`tangled` charts to a compact widget
+- `weeks` — tail-slice daily activity to the last N weeks (integer 1–53), for `github`, `mastodon`, and `bluesky`
+- `months` — tail-slice the `tangled` chart to the last N calendar months (integer 1–12)
 - `style` — cell shape preset: `default` (rx=2), `square` (rx=0), `round` (rx=5)
 
 ```sh
 curl 'http://localhost:3000/github/frytg?theme=bluesky-auto&weeks=14&style=round' > chart.svg
+curl 'http://localhost:3000/tangled/frytg.digital?months=6&theme=default-auto' > chart.svg
 ```
 
-Unknown themes/styles or out-of-range `weeks` return `400` with the available options in the JSON body.
+Unknown themes/styles or invalid windows return `400`. Tangled rejects `weeks`; daily providers reject `months`.
 
 ### JSON data API
 
@@ -59,7 +61,12 @@ The exact normalized dataset used to render each chart is also served as JSON, s
 GET /data/:provider/:username
 ```
 
-`provider` and `username` match the chart routes above. Returns `application/json` — a bare `ActivityDay[]`, each entry `{ "date": "YYYY-MM-DD", "level": 0–4 }` sorted ascending — with the same 1h cache header.
+`provider` and `username` match the chart routes above. Returns `application/json` with the same 1h cache header. Arrays are sorted ascending:
+
+- Daily providers: `ActivityDay[]`, each entry `{ "date": "YYYY-MM-DD", "level": 0–4 }`.
+- Tangled: `ActivityMonth[]`, each entry `{ "month": "YYYY-MM", "commits": 2, "level": 1 }`. `commits` is the measured monthly total, not a daily estimate. The current month's total is month-to-date.
+
+Tangled's JSON shape replaces the old synthetic daily entries. Consumers must read `month` and `commits` instead of `date`. Presentation filters (`weeks`/`months`) do not affect this endpoint.
 
 ```sh
 curl http://localhost:3000/data/github/frytg
@@ -98,9 +105,15 @@ Deployed at <https://universal-activitymap.frytg.workers.dev>. Each route return
 
 ![bluesky default-auto](https://universal-activitymap.frytg.workers.dev/bluesky/frytg.digital/default-auto)
 
-Data sources: GitHub's public contributions page, tangled's [bobbin API](https://tangled.org/docs/api/bobbin/), Mastodon's public statuses API, and Bluesky's public AppView feed (the post-based providers cover the last 14 weeks, ending at the newest post, capped at 200 posts for Mastodon and 300 for Bluesky). Bobbin only reports monthly commit totals for the last 12 calendar months, so every day of a month on the tangled chart shows that month's level. Unknown handles yield `404`.
+Data sources: GitHub's public contributions page, tangled's [bobbin API](https://tangled.org/docs/api/bobbin/), Mastodon's public statuses API, and Bluesky's public AppView feed (the post-based providers cover the last 14 weeks, ending at the newest post, capped at 200 posts for Mastodon and 300 for Bluesky). Unknown handles yield `404`.
 
-Returns `image/svg+xml` with a 1h cache header. Errors come back as JSON: `400` for unknown themes, styles, or out-of-range `weeks`, `404` when no activity data was found, `502` when the upstream provider request failed.
+### Tangled's monthly data
+
+Bobbin reports commit totals for the last 12 UTC calendar months. The chart shows one cell per month, its actual count, and the year. Missing months have zero commits. Colors compare monthly totals, not daily intensity. Themes and cell styles work as on the daily charts.
+
+Daily commit history cannot be reconstructed from these totals. Tangled's own profile is monthly, and its [upstream commit-stat implementation](https://tangled.org/tangled.org/core/blob/master/bobbin/crates/xrpc/src/commit_stats.rs) fetches monthly aggregates too. Git commit timestamps alone would not reproduce actor-wide push activity: authors and pushers differ, and repositories can be imported or forked. A truthful daily chart needs an upstream daily endpoint or a separate historical activity collector; this app does not fabricate that history.
+
+Returns `image/svg+xml` with a 1h cache header. Errors come back as JSON: `400` for unknown themes, styles, or invalid windows, `404` when no activity data was found, `502` when the upstream provider request failed.
 
 On node, the `PORT` env var overrides the default port `3000`.
 
@@ -127,7 +140,7 @@ On the free plan, cold `github` requests can go over the 10 ms CPU limit because
 
 ## Adding a provider
 
-1. Create `src/providers/<name>.ts` implementing the `ActivityProvider` interface from [`src/providers/types.ts`](./src/providers/types.ts) — normalize data into `ActivityDay[]` (`date` as `YYYY-MM-DD`, `level` 0–4).
+1. Create `src/providers/<name>.ts` implementing the `DailyActivityProvider` or `MonthlyActivityProvider` interface from [`src/providers/types.ts`](./src/providers/types.ts). Daily providers return `ActivityDay[]`; monthly providers set `granularity: 'month'` and return `ActivityMonth[]`. Both use intensity levels 0–4.
 2. Register it in the `providers` map in [`src/providers/index.ts`](./src/providers/index.ts). A sub-router with `GET /<name>/:username/:theme?` is mounted automatically. Shared helpers (quartile bucketing) live in [`src/providers/levels.ts`](./src/providers/levels.ts).
 
 ## Tasks

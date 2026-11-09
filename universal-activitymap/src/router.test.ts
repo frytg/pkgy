@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { Hono } from 'hono'
-import type { ActivityProvider } from './providers/types.ts'
+import type { DailyActivityProvider } from './providers/types.ts'
 import { createProviderDataRouter, createProviderRouter } from './router.ts'
 
 /**
@@ -9,7 +9,7 @@ import { createProviderDataRouter, createProviderRouter } from './router.ts'
  * @param fetchStats - stubbed stats fetcher
  * @returns hono app with the stub provider at `/stub`
  */
-const stubApp = (fetchStats: ActivityProvider['fetchStats']): Hono => {
+const stubApp = (fetchStats: DailyActivityProvider['fetchStats']): Hono => {
 	const app = new Hono()
 	app.route('/stub', createProviderRouter({ name: 'stub', fetchStats }))
 	return app
@@ -20,7 +20,7 @@ const stubApp = (fetchStats: ActivityProvider['fetchStats']): Hono => {
  * @param fetchStats - stubbed stats fetcher
  * @returns hono app with the data API at `/data/stub`
  */
-const stubDataApp = (fetchStats: ActivityProvider['fetchStats']): Hono => {
+const stubDataApp = (fetchStats: DailyActivityProvider['fetchStats']): Hono => {
 	const app = new Hono()
 	app.route('/data/stub', createProviderDataRouter({ name: 'stub', fetchStats }))
 	return app
@@ -91,6 +91,11 @@ describe('createProviderRouter', () => {
 
 	it('rejects non-integer weeks with 400', async () => {
 		const res = await stubApp(async () => year).request('/stub/alice?weeks=abc')
+		assert.equal(res.status, 400)
+	})
+
+	it('rejects monthly slicing for a daily provider', async () => {
+		const res = await stubApp(async () => oneDay).request('/stub/alice?months=1')
 		assert.equal(res.status, 400)
 	})
 
